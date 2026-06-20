@@ -1,0 +1,6 @@
+aiogram>=3,<4
+asyncpg>=0.27,<1
+redis>=4,<5
+SQLAlchemy>=1.4,<2
+alembic>=1.7,<2
+python-dotenv>=0.19,<1
