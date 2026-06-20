@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+/.env
+/.env.local
+/.venv/
+/venv/
+*.sqlite3
+
+# Byte-compiled / optimized / DLL files
+*.egg-info/
+*.egg
+
+# PyCharm / VSCode
+.idea/
+.vscode/
+
+# Docker
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
