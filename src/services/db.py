@@ -1,5 +1,6 @@
 import asyncpg
 from src.config import DATABASE_URL
+from src.constants.ranks import allowance_from_count
 
 class Database:
     def __init__(self):
@@ -328,15 +329,7 @@ class Database:
     # Promotions helpers
     async def get_referral_allowance(self, tg_id: int) -> int:
         n = await self.count_referrals(tg_id)
-        if n >= 50:
-            return 15
-        if n >= 25:
-            return 7
-        if n >= 10:
-            return 3
-        if n >= 3:
-            return 1
-        return 0
+        return allowance_from_count(n)
 
     async def get_used_promos(self, tg_id: int) -> int:
         return int(await self.fetchval("SELECT COUNT(*) FROM promo_uses WHERE tg_id = $1", tg_id) or 0)

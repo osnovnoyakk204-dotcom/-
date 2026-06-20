@@ -3,6 +3,7 @@ import re
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from src.services.db_instance import db
 from src.utils.clean import track_sent, delete_chat_history
+from src.utils.helpers import safe_answer
 
 router = Router()
 
@@ -36,10 +37,7 @@ async def start_chat(callback: types.CallbackQuery):
         existing = None
     if existing and (existing["buyer_tg_id"] == buyer_tg_id and existing["seller_tg_id"] == seller_tg_id):
         await callback.message.edit_text("Анонимный чат уже активен.", reply_markup=end_chat_kb())
-        try:
-            await callback.answer()
-        except Exception:
-            pass
+        await safe_answer(callback)
         return
     # Create new session
     try:
@@ -53,10 +51,7 @@ async def start_chat(callback: types.CallbackQuery):
         await callback.bot.send_message(seller_tg_id, "Покупатель открыл анонимный чат по вашему объявлению. Отвечайте здесь — сообщения будут доставляться покупателю.", reply_markup=end_chat_kb())
     except Exception:
         pass
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "chat:end")
@@ -76,10 +71,7 @@ async def end_chat_cb(callback: types.CallbackQuery):
         await callback.bot.send_message(other_id, "Собеседник завершил чат.")
     except Exception:
         pass
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("chat:delete:"))
@@ -100,10 +92,7 @@ async def delete_chat_history_cb(callback: types.CallbackQuery):
             await callback.bot.send_message(other_id, "Партнёр удалил диалог. Нажмите для очистки у себя.", reply_markup=after_end_kb(callback.message.chat.id))
         except Exception:
             pass
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.message()
@@ -174,7 +163,4 @@ async def show_contacts(callback: types.CallbackQuery):
         if not text.strip():
             text = "Контакты продавца не заполнены. Напишите в чат."
         await callback.message.answer(text)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)

@@ -5,8 +5,26 @@ from aiogram.fsm.state import StatesGroup, State
 
 from src.keyboards.payments_kb import payment_games_kb, proof_skip_kb
 from src.services.db_instance import db
+from src.utils.helpers import safe_answer
 
 router = Router()
+
+
+async def _submit_payment(tg_id: int, data: dict, proof_file_id: str | None) -> tuple[str, int | None]:
+    """Create a payment record and return (response_text, payment_id)."""
+    try:
+        payment_id = await db.create_payment(
+            tg_id=tg_id,
+            game=data.get("game"),
+            amount=float(data.get("amount")),
+            proof_file_id=proof_file_id,
+            channel=data.get("channel"),
+            listing_id=data.get("listing_id"),
+            seller_tg_id=data.get("seller_tg_id"),
+        )
+        return (f"Заявка на оплату отправлена. Номер: {payment_id}. Ожидайте подтверждения админом.", payment_id)
+    except Exception:
+        return ("Заявка сформирована, но БД недоступна. Попробуйте позже.", None)
 
 
 class PayStates(StatesGroup):
@@ -50,10 +68,7 @@ async def pay_start_from_listing(callback: types.CallbackQuery, state: FSMContex
         f"💸 Оплата через: {handle}\n"
         f"Отправьте сумму оплаты (в рублях):"
     )
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("pay:promote:"))
@@ -78,20 +93,14 @@ async def pay_promote(callback: types.CallbackQuery, state: FSMContext):
         f"Загрузите скрин/документ подтверждения или нажмите Пропустить",
         reply_markup=proof_skip_kb(),
     )
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "pay:cancel")
 async def pay_cancel(callback: types.CallbackQuery, state: FSMContext):
     await state.clear()
     await callback.message.edit_text("Оплата отменена.")
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(PayStates.game, F.data.startswith("pay:game:"))
@@ -105,10 +114,7 @@ async def pay_pick_game(callback: types.CallbackQuery, state: FSMContext):
         f"💸 Оплата через: {handle}\n"
         f"Отправьте сумму оплаты (в рублях):"
     )
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.message(PayStates.amount, F.text)
@@ -129,61 +135,23 @@ async def pay_set_amount(message: types.Message, state: FSMContext):
 @router.callback_query(PayStates.proof, F.data == "pay:skip_proof")
 async def pay_skip_proof(callback: types.CallbackQuery, state: FSMContext):
     data = await state.get_data()
-    try:
-        payment_id = await db.create_payment(
-            tg_id=callback.from_user.id,
-            game=data.get("game"),
-            amount=float(data.get("amount")),
-            proof_file_id=None,
-            channel=data.get("channel"),
-            listing_id=data.get("listing_id"),
-            seller_tg_id=data.get("seller_tg_id"),
-        )
-        await callback.message.edit_text(f"Заявка на оплату отправлена. Номер: {payment_id}. Ожидайте подтверждения админом.")
-    except Exception:
-        await callback.message.edit_text("Заявка сформирована, но БД недоступна. Попробуйте позже.")
+    text, _ = await _submit_payment(callback.from_user.id, data, proof_file_id=None)
+    await callback.message.edit_text(text)
     await state.clear()
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.message(PayStates.proof, F.photo)
 async def pay_set_proof_photo(message: types.Message, state: FSMContext):
     data = await state.get_data()
-    file_id = message.photo[-1].file_id
-    try:
-        payment_id = await db.create_payment(
-            tg_id=message.from_user.id,
-            game=data.get("game"),
-            amount=float(data.get("amount")),
-            proof_file_id=file_id,
-            channel=data.get("channel"),
-            listing_id=data.get("listing_id"),
-            seller_tg_id=data.get("seller_tg_id"),
-        )
-        await message.answer(f"Заявка на оплату отправлена. Номер: {payment_id}. Ожидайте подтверждения админом.")
-    except Exception:
-        await message.answer("Заявка сформирована, но БД недоступна. Попробуйте позже.")
+    text, _ = await _submit_payment(message.from_user.id, data, proof_file_id=message.photo[-1].file_id)
+    await message.answer(text)
     await state.clear()
 
 
 @router.message(PayStates.proof, F.document)
 async def pay_set_proof_doc(message: types.Message, state: FSMContext):
     data = await state.get_data()
-    file_id = message.document.file_id
-    try:
-        payment_id = await db.create_payment(
-            tg_id=message.from_user.id,
-            game=data.get("game"),
-            amount=float(data.get("amount")),
-            proof_file_id=file_id,
-            channel=data.get("channel"),
-            listing_id=data.get("listing_id"),
-            seller_tg_id=data.get("seller_tg_id"),
-        )
-        await message.answer(f"Заявка на оплату отправлена. Номер: {payment_id}. Ожидайте подтверждения админом.")
-    except Exception:
-        await message.answer("Заявка сформирована, но БД недоступна. Попробуйте позже.")
+    text, _ = await _submit_payment(message.from_user.id, data, proof_file_id=message.document.file_id)
+    await message.answer(text)
     await state.clear()

@@ -1,8 +1,8 @@
 from aiogram import Router, types, F
-from aiogram.exceptions import TelegramBadRequest
 from src.keyboards.games_kb import games_keyboard
 from src.keyboards.matreshka_kb import matreshka_categories_keyboard
 from src.utils.helpers import safe_answer
+from src.utils.messages import safe_edit_text
 
 router = Router()
 
@@ -11,35 +11,25 @@ router = Router()
 async def on_game_selected(callback: types.CallbackQuery):
     game = callback.data.split(":", 1)[1]
     if game == "Матрешка РП":
-        try:
-            await callback.message.edit_text(
-                "Матрешка РП — выберите категорию:",
-                reply_markup=matreshka_categories_keyboard(),
-            )
-        except TelegramBadRequest as e:
-            # Ignore 'message is not modified'
-            if "message is not modified" not in str(e):
-                raise
+        await safe_edit_text(
+            callback.message,
+            "Матрешка РП — выберите категорию:",
+            reply_markup=matreshka_categories_keyboard(),
+        )
     else:
-        try:
-            await callback.message.edit_text(
-                f"Вы выбрали: {game}. Раздел в разработке.",
-                reply_markup=games_keyboard(),
-            )
-        except TelegramBadRequest as e:
-            if "message is not modified" not in str(e):
-                raise
+        await safe_edit_text(
+            callback.message,
+            f"Вы выбрали: {game}. Раздел в разработке.",
+            reply_markup=games_keyboard(),
+        )
     await safe_answer(callback)
 
 
 @router.callback_query(F.data == "back:games")
 async def back_to_games(callback: types.CallbackQuery):
-    try:
-        await callback.message.edit_text(
-            "Выберите игру:",
-            reply_markup=games_keyboard(),
-        )
-    except TelegramBadRequest as e:
-        if "message is not modified" not in str(e):
-            raise
+    await safe_edit_text(
+        callback.message,
+        "Выберите игру:",
+        reply_markup=games_keyboard(),
+    )
     await callback.answer()

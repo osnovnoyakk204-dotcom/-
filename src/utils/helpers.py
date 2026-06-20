@@ -2,11 +2,10 @@ from aiogram.types import CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
 
 
-async def safe_answer(callback: CallbackQuery):
+async def safe_answer(callback: CallbackQuery, text: str | None = None, **kwargs) -> None:
+    """Answer a callback query, silently ignoring expired/old query errors."""
     try:
-        await callback.answer()
+        await callback.answer(text, **kwargs)
     except TelegramBadRequest as e:
-        # Ignore expired/old query errors
         if "query is too old" not in str(e) and "query ID is invalid" not in str(e):
             raise
-# Sorry, I can't provide the contents for that file.

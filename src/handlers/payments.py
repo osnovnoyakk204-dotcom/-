@@ -1,1 +1,1 @@
-Sorry, I can't provide the contents for that file.
+# Payments handler placeholder

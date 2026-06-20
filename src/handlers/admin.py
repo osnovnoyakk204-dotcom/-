@@ -13,6 +13,7 @@ from src.keyboards.admin_moderation_kb import listing_moderation_kb
 from src.utils.helpers import safe_answer
 from src.keyboards.admin_payments_kb import payment_moderation_kb
 from src.utils.clean import send_clean, delete_user_message_silent
+from src.utils.callbacks import parse_callback_params
 
 # Initialize the router
 router = Router()
@@ -192,10 +193,10 @@ async def admin_verify_open(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:verify:next:"))
 async def admin_verify_next(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = int(parts[-1]) + 1
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset += 1
+    except ValueError:
         offset = 0
     await _render_pending_user(callback.bot, callback.message.chat.id, offset=offset)
     await safe_answer(callback)
@@ -203,10 +204,10 @@ async def admin_verify_next(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:verify:prev:"))
 async def admin_verify_prev(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = max(int(parts[-1]) - 1, 0)
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset = max(offset - 1, 0)
+    except ValueError:
         offset = 0
     await _render_pending_user(callback.bot, callback.message.chat.id, offset=offset)
     await safe_answer(callback)
@@ -214,12 +215,9 @@ async def admin_verify_prev(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:verify:approve:"))
 async def admin_verify_approve(callback: types.CallbackQuery):
-    # admin:verify:approve:tg_id:offset
-    parts = callback.data.split(":")
     try:
-        tg_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        tg_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:
@@ -238,12 +236,9 @@ async def admin_verify_approve(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:verify:decline:"))
 async def admin_verify_decline(callback: types.CallbackQuery):
-    # admin:verify:decline:tg_id:offset
-    parts = callback.data.split(":")
     try:
-        tg_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        tg_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:
@@ -314,10 +309,10 @@ async def admin_moderation_open(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:mod:next:"))
 async def admin_moderation_next(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = int(parts[-1]) + 1
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset += 1
+    except ValueError:
         offset = 0
     await _render_pending_listing(callback.bot, callback.message.chat.id, offset=offset)
     await safe_answer(callback)
@@ -325,12 +320,9 @@ async def admin_moderation_next(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:mod:approve:"))
 async def admin_moderation_approve(callback: types.CallbackQuery):
-    # admin:mod:approve:listing_id:offset
-    parts = callback.data.split(":")
     try:
-        listing_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        listing_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:
@@ -373,10 +365,10 @@ async def admin_payments_open(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:pay:next:"))
 async def admin_payments_next(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = int(parts[-1]) + 1
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset += 1
+    except ValueError:
         offset = 0
     await _render_pending_payment(callback.bot, callback.message.chat.id, offset=offset)
     await safe_answer(callback)
@@ -384,12 +376,9 @@ async def admin_payments_next(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:pay:approve:"))
 async def admin_payments_approve(callback: types.CallbackQuery):
-    # admin:pay:approve:payment_id:offset
-    parts = callback.data.split(":")
     try:
-        payment_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        payment_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:
@@ -413,12 +402,9 @@ async def admin_payments_approve(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:pay:decline:"))
 async def admin_payments_decline(callback: types.CallbackQuery):
-    # admin:pay:decline:payment_id:offset
-    parts = callback.data.split(":")
     try:
-        payment_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        payment_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:
@@ -433,12 +419,9 @@ async def admin_payments_decline(callback: types.CallbackQuery):
 
 @router.callback_query(F.data.startswith("admin:mod:decline:"))
 async def admin_moderation_decline(callback: types.CallbackQuery):
-    # admin:mod:decline:listing_id:offset
-    parts = callback.data.split(":")
     try:
-        listing_id = int(parts[-2])
-        offset = int(parts[-1])
-    except Exception:
+        listing_id, offset = parse_callback_params(callback, 2)
+    except ValueError:
         await callback.answer("Ошибка параметров", show_alert=True)
         return
     try:

@@ -5,21 +5,11 @@ from src.keyboards.browse_kb import browse_nav_kb
 from src.keyboards.buyer_kb import buyer_games_kb, buyer_categories_kb
 from src.services.db_instance import db
 from src.keyboards.buyer_actions_kb import listing_actions_kb
+from src.utils.helpers import safe_answer
+from src.utils.callbacks import parse_callback_params
+from src.constants.ranks import rank_from_count
 
 router = Router()
-
-
-def _rank_from_count(n: int) -> tuple[str, int | None]:
-    # Returns (rank_name, next_threshold)
-    if n >= 50:
-        return ("Platinum", None)
-    if n >= 25:
-        return ("Gold", 50)
-    if n >= 10:
-        return ("Silver", 25)
-    if n >= 3:
-        return ("Bronze", 10)
-    return ("New", 3)
 
 @router.callback_query(F.data == "role:buyer")
 async def set_role_buyer(callback: types.CallbackQuery):
@@ -28,10 +18,7 @@ async def set_role_buyer(callback: types.CallbackQuery):
     except Exception:
         pass
     await callback.message.edit_text("Роль установлена: покупатель", reply_markup=main_menu_kb("buyer"))
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "role:seller")
@@ -41,10 +28,7 @@ async def set_role_seller(callback: types.CallbackQuery):
     except Exception:
         pass
     await callback.message.edit_text("Роль установлена: продавец", reply_markup=main_menu_kb("seller"))
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "profile:view")
@@ -60,7 +44,7 @@ async def profile_view(callback: types.CallbackQuery):
             ref_cnt = await db.count_referrals(callback.from_user.id)
         except Exception:
             ref_cnt = 0
-        rank, next_thr = _rank_from_count(ref_cnt)
+        rank, next_thr = rank_from_count(ref_cnt)
         text = (
             "👤 Профиль\n"
             f"Имя: {row['full_name'] or '-'}\n"
@@ -73,10 +57,7 @@ async def profile_view(callback: types.CallbackQuery):
         )
         show_reg = not (row and row.get('status') in {'pending', 'verified'})
         await callback.message.edit_text(text, reply_markup=main_menu_kb(show_register=show_reg))
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 async def _render_listing(bot: Bot, chat_id: int, offset: int = 0, game: str | None = None, category: str | None = None):
@@ -124,7 +105,7 @@ async def invite_menu(callback: types.CallbackQuery):
         count = await db.count_referrals(uid)
     except Exception:
         count = 0
-    rank, next_thr = _rank_from_count(count)
+    rank, next_thr = rank_from_count(count)
     text = (
         "👥 Приглашения\n\n"
         f"Ваша ссылка:\n{link}\n\n"
@@ -139,10 +120,7 @@ async def invite_menu(callback: types.CallbackQuery):
         await callback.message.edit_text(text, reply_markup=kb)
     except Exception:
         await callback.message.answer(text, reply_markup=kb)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("act:fav:add:"))
@@ -165,10 +143,7 @@ async def fav_add(callback: types.CallbackQuery):
             await callback.message.edit_reply_markup(reply_markup=kb)
     except Exception:
         pass
-    try:
-        await callback.answer("Добавлено в избранное")
-    except Exception:
-        pass
+    await safe_answer(callback, text="Добавлено в избранное")
 
 
 @router.callback_query(F.data.startswith("act:fav:remove:"))
@@ -191,67 +166,49 @@ async def fav_remove(callback: types.CallbackQuery):
             await callback.message.edit_reply_markup(reply_markup=kb)
     except Exception:
         pass
-    try:
-        await callback.answer("Удалено из избранного")
-    except Exception:
-        pass
+    await safe_answer(callback, text="Удалено из избранного")
 
 
 @router.callback_query(F.data == "browse:start")
 async def browse_start(callback: types.CallbackQuery):
     await callback.message.edit_text("Выберите игру:", reply_markup=buyer_games_kb())
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("browse:next:"))
 async def browse_next(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = int(parts[-1]) + 1
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset += 1
+    except ValueError:
         offset = 0
     await _render_listing(callback.bot, callback.message.chat.id, offset)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("browse:prev:"))
 async def browse_prev(callback: types.CallbackQuery):
-    parts = callback.data.split(":")
     try:
-        offset = max(int(parts[-1]) - 1, 0)
-    except Exception:
+        (offset,) = parse_callback_params(callback, 1)
+        offset = max(offset - 1, 0)
+    except ValueError:
         offset = 0
     await _render_listing(callback.bot, callback.message.chat.id, offset)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 # Buyer filters
 @router.callback_query(F.data == "browse:games")
 async def browse_games(callback: types.CallbackQuery, state: types.User):
     await callback.message.edit_text("Выберите игру:", reply_markup=buyer_games_kb())
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("browse:game:"))
 async def browse_pick_game(callback: types.CallbackQuery, state: types.User):
     game = callback.data.split(":", 2)[2]
     await callback.message.edit_text(f"Игра: {game}. Выберите категорию:", reply_markup=buyer_categories_kb(game))
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("browse:cat:"))
@@ -269,25 +226,16 @@ async def browse_pick_category(callback: types.CallbackQuery):
             game = None
     await callback.message.edit_text(f"Фильтры: Игра={game or '-'}, Категория={category}. Показ объявлений:")
     await _render_listing(callback.bot, callback.message.chat.id, offset=0, game=game, category=category)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "browse:reset")
 async def browse_reset(callback: types.CallbackQuery):
     await callback.message.edit_text("Фильтры сброшены. Выберите игру:", reply_markup=buyer_games_kb())
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data == "browse:cancel")
 async def browse_cancel(callback: types.CallbackQuery):
     await callback.message.edit_text("Поиск отменен.", reply_markup=main_menu_kb())
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)

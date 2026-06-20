@@ -9,6 +9,7 @@ from src.constants.games import MATRESHKA_CATEGORIES
 from src.services.db_instance import db
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from datetime import datetime
+from src.utils.helpers import safe_answer
 
 router = Router()
 
@@ -176,10 +177,7 @@ async def seller_my_listings(callback: types.CallbackQuery):
         remaining = 0
     if not rows:
         await callback.message.edit_text("У вас пока нет объявлений. Нажмите \"🛍 Разместить товар\" в меню.")
-        try:
-            await callback.answer()
-        except Exception:
-            pass
+        await safe_answer(callback)
         return
     lines = [f"Промо-бонусы: осталось {remaining}"]
     for r in rows:
@@ -196,10 +194,7 @@ async def seller_my_listings(callback: types.CallbackQuery):
         await callback.message.edit_text(text, reply_markup=kb)
     except Exception:
         await callback.message.answer(text, reply_markup=kb)
-    try:
-        await callback.answer()
-    except Exception:
-        pass
+    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("seller:promote:"))
