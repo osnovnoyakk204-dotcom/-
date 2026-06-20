@@ -9,6 +9,8 @@ import MusicSection from './components/MusicSection';
 import QuoteSection from './components/QuoteSection';
 import Footer from './components/Footer';
 import Particles from './components/Particles';
+import FloatingLogo from './components/FloatingLogo';
+import MusicPlayer from './components/MusicPlayer';
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
@@ -32,6 +34,8 @@ export default function App() {
           transition={{ duration: 1.5 }}
         >
           <Particles />
+          <FloatingLogo />
+          <MusicPlayer />
           <Navbar />
           <main>
             <HeroSection />
